@@ -1,0 +1,281 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Castwise: cast-order drills for your deck</title>
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fbfaf7,#121214);--ink:light-dark(#1b1a17,#ecebe6);--mute:light-dark(#625f57,#a5a39c);--band:#1d2230;--bandink:#f1f0ea;--mat:light-dark(#f1efe8,#1b1c21);--line:light-dark(#dcd8cc,#2e3038);--acc:light-dark(#1f6f5c,#4fd1ad);--accbg:light-dark(#e1f3ec,#12342b);--warn:light-dark(#8a5a00,#f0b84a);--warnbg:light-dark(#fbf0d9,#3a2c0e);--bad:light-dark(#b3261e,#ff8a80);--badbg:light-dark(#fdeceb,#3a1715);--chip:light-dark(#fff,#24252b)}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+header{background:var(--band);color:var(--bandink);padding:22px clamp(12px,2vw,28px)}
+h1{font:700 clamp(28px,4vw,40px)/1.1 Georgia,serif;margin:0 0 4px;letter-spacing:-.01em}
+header .credit{font-size:14px;margin-bottom:8px;color:#a9a8a0}
+header p{margin:0;color:#c9c8c0;max-width:70ch}
+nav{display:flex;gap:6px;margin-top:16px}
+nav button{border:0;background:transparent;color:#c9c8c0;font:600 15px system-ui;padding:10px 16px;border-radius:10px;cursor:pointer;min-height:44px}
+nav button[aria-selected=true]{background:var(--bg);color:var(--ink)}
+main{padding:18px clamp(12px,2vw,28px) 40px;max-width:1500px}
+.zone{background:var(--mat);border:1px solid var(--line);border-radius:14px;padding:14px clamp(12px,1.4vw,22px) 18px;margin-bottom:12px}
+.zone h2{font:600 15px system-ui;margin:0 0 10px;color:var(--mute)}
+.zone h2 b{color:var(--ink)}
+textarea{width:100%;min-height:220px;font:14px/1.45 ui-monospace,Menlo,Consolas,monospace;border:1px solid var(--line);border-radius:10px;padding:10px;background:var(--chip);color:var(--ink)}
+.btns{display:flex;flex-wrap:wrap;gap:10px;margin-top:12px;align-items:center}
+.btn{min-height:44px;padding:0 18px;border-radius:10px;border:1.5px solid var(--line);background:var(--chip);color:var(--ink);font:600 15px system-ui;cursor:pointer}
+.btn.go{background:var(--band);border-color:var(--band);color:#fff}
+.btn:disabled{opacity:.4;cursor:default}
+.btn[aria-pressed=true]{border-color:var(--acc);background:var(--accbg)}
+.help{color:var(--mute);font-size:14px;margin:6px 0 0}
+.stats{display:flex;flex-wrap:wrap;gap:8px 18px;margin:4px 0 12px;font-size:15px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:14px}
+.gc.open{grid-column:span 2}
+.gc{display:flex;flex-direction:column;justify-content:flex-start;align-self:start;background:var(--chip);border:1px solid var(--line);border-radius:12px;padding:8px;cursor:pointer;text-align:left;font:inherit;color:inherit}
+.gc img{width:100%;aspect-ratio:488/680;border-radius:5%/3.6%;display:block}
+.gc .nm{font-weight:600;font-size:14px;margin-top:6px;line-height:1.25}
+.pill{display:inline-block;font:600 12px system-ui;padding:2px 8px;border-radius:999px;margin-top:4px}
+.s-ok{background:var(--accbg);color:var(--acc)}.s-part{background:var(--warnbg);color:var(--warn)}.s-body{background:var(--mat);color:var(--mute);border:1px solid var(--line)}.s-none{background:var(--mat);color:var(--mute)}
+.lines{list-style:none;padding:0;margin:8px 0 0;font-size:14px}
+.lines li{padding:4px 0;border-top:1px solid var(--line)}
+.lines .tag{font-weight:700;margin-right:6px}
+.row{display:flex;flex-wrap:wrap;gap:clamp(10px,1.2vw,18px);align-items:flex-start}
+.card{position:relative;width:clamp(105px,14vw,230px);border:0;padding:0;background:none;cursor:pointer;text-align:left;color:var(--ink);display:flex;flex-direction:column}
+.card img,.card .ph{display:block;width:100%;aspect-ratio:488/680;border-radius:5%/3.6%;box-shadow:0 2px 6px rgba(0,0,0,.25);object-fit:cover}
+.card .ph{display:grid;place-items:center;background:linear-gradient(160deg,#8b2d1c,#3b1610);color:#fff;font:700 clamp(18px,2vw,28px) Georgia,serif;text-align:center;padding:10px}
+.card .tag{display:block;margin-top:6px;font-size:14px;line-height:1.25}
+.card .tag b{display:block;font-size:15px}
+.badge{position:absolute;top:8px;right:-6px;background:var(--band);color:#fff;font:700 13px system-ui;padding:3px 8px;border-radius:999px;box-shadow:0 1px 3px rgba(0,0,0,.4)}
+.badge.act{left:-6px;right:auto;top:38%;background:var(--acc);color:#fff;font-size:15px}
+.hand .card.used{opacity:.28;cursor:default}
+.slots{display:flex;flex-wrap:wrap;gap:clamp(10px,1.2vw,18px)}
+.slot{width:clamp(105px,14vw,230px);aspect-ratio:488/680;border:2px dashed var(--line);border-radius:5%/3.6%;position:relative}
+.slot .card{width:100%}
+.num{position:absolute;top:-10px;left:-10px;width:28px;height:28px;border-radius:50%;background:var(--ink);color:var(--bg);font:700 14px/28px system-ui;text-align:center;z-index:1}
+.fb{border-radius:14px;padding:16px 18px;margin-bottom:14px;border:1.5px solid}
+.fb.ok{border-color:var(--acc);background:var(--accbg)}
+.fb.no{border-color:var(--bad);background:var(--badbg)}
+.fb h3{font:700 22px Georgia,serif;margin:0 0 8px}
+.res{display:grid;grid-template-columns:max-content minmax(0,1fr);gap:4px 14px;font-size:15px;margin:0}
+.res dt{font-weight:700}.res dd{margin:0}
+.mini{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+.mini .card{width:clamp(70px,8vw,140px)}
+.mini .card .tag{font-size:12px}
+details{margin-top:10px;font-size:14px}
+details ol{margin:6px 0 0;padding-left:22px}
+.levels{display:flex;flex-wrap:wrap;gap:8px}
+.top{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:10px;margin-bottom:12px}
+.zoom{position:fixed;inset:0;background:rgba(8,8,12,.85);display:none;place-items:center;z-index:9;cursor:zoom-out;padding:16px}
+.zoom.on{display:grid}
+.zoom img{max-height:92vh;max-width:92vw;border-radius:4.5%/3.3%}
+footer{padding:0 clamp(12px,2vw,28px) 30px;color:var(--mute);font-size:13px;max-width:100ch}
+.err{color:var(--bad);font-weight:600}
+</style>
+</head>
+<body>
+<header>
+  <h1>Castwise</h1>
+  <p class="credit">Created by CJ Kish with help from Claude</p>
+  <p>Paste your decklist. Castwise reads every card, then drills you on the order to play them so your triggers stack up.</p>
+  <nav role="tablist"><button role="tab" data-tab="deck" aria-selected="true">1 · Your deck</button><button role="tab" data-tab="drill" aria-selected="false">2 · Drills</button></nav>
+</header>
+<main id="main"></main>
+<div class="zoom" id="zoom"><img alt=""></div>
+<footer>
+  <p><b>Created by CJ Kish with help from Claude</b></p>
+  <p><b>How drills are scored:</b> one main phase, you have all the mana you need, the opponent does nothing and has no blockers, you start at 20 life. Score = life gained + damage + counters + loyalty + 2 per card drawn. Any order that ties the best score counts as right. Spells that target pick your best creature that can attack.</p>
+  <p>Card data and images from <a href="https://scryfall.com">Scryfall</a>. Castwise is unofficial Fan Content permitted under the Fan Content Policy. Not approved/endorsed by Wizards. Portions of the materials used are property of Wizards of the Coast. ©Wizards of the Coast LLC.</p>
+</footer>
+<script src="rules.js"></script>
+<script>
+(() => {
+'use strict';
+const $ = s => document.querySelector(s);
+const esc = v => String(v).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const SAMPLE = `Deck
+4 Llanowar Elves
+4 Monastery Swiftspear
+4 Emberheart Challenger
+4 Heartfire Hero
+4 Sazh's Chocobo
+4 Sunshower Druid
+4 Mossborn Hydra
+4 Lightning Strike
+3 Overprotect
+3 Snakeskin Veil
+4 Fabled Passage
+9 Forest
+9 Mountain`;
+const STATUS = { ok: ['Fully understood', 's-ok'], part: ['Partly understood', 's-part'], body: ['Body only', 's-body'], none: ['Not drilled', 's-none'] };
+const LV = [{ k: 2, n: 'Easy', s: '2 steps' }, { k: 3, n: 'Medium', s: '3 steps' }, { k: 4, n: 'Hard', s: '4 steps' }, { k: 5, n: 'Expert', s: '5 steps' }];
+
+let tab = 'deck', deckText = localStorage.getItem('cw-deck') || '', cards = [], loading = false, msg = '', open = null;
+let lv = 3, drill = null, pick = [], done = false;
+const tally = JSON.parse(localStorage.getItem('cw-tally') || '{"right":0,"total":0,"streak":0}');
+
+/* ---- Scryfall ---- */
+const cache = JSON.parse(localStorage.getItem('cw-cards') || '{}');
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+function slim(c) {
+  const f = c.card_faces ? c.card_faces[0] : null;
+  const pick = o => ({ name: o.name, type_line: o.type_line, oracle_text: o.oracle_text, mana_cost: o.mana_cost, power: o.power, toughness: o.toughness, loyalty: o.loyalty, image_uris: o.image_uris && { normal: o.image_uris.normal } });
+  const out = pick(c); out.cmc = c.cmc; out.scryfall_uri = c.scryfall_uri;
+  if (f && !c.oracle_text) out.card_faces = [pick(f)];
+  if (f && !out.image_uris && f.image_uris) out.image_uris = { normal: f.image_uris.normal };
+  return out;
+}
+const key = n => n.toLowerCase();
+async function fetchCards(names) {
+  const need = names.filter(n => !cache[key(n)]);
+  for (let i = 0; i < need.length; i += 75) {
+    const batch = need.slice(i, i + 75);
+    const r = await fetch('https://api.scryfall.com/cards/collection', { method: 'POST', headers: { 'Content-Type': 'application/json', Accept: 'application/json' }, body: JSON.stringify({ identifiers: batch.map(name => ({ name })) }) });
+    if (!r.ok) throw new Error('Scryfall answered ' + r.status);
+    const j = await r.json();
+    j.data.forEach(c => {
+      const s = slim(c);
+      const front = (c.card_faces ? c.card_faces[0].name : c.name);
+      batch.forEach(b => { if (key(b) === key(c.name) || key(b) === key(front)) cache[key(b)] = s; });
+    });
+    await sleep(120);
+  }
+  // Arena-only names and typos: try a fuzzy lookup one by one
+  for (const n of names.filter(n => !cache[key(n)])) {
+    const r = await fetch('https://api.scryfall.com/cards/named?fuzzy=' + encodeURIComponent(n.replace(/^A-/, '')), { headers: { Accept: 'application/json' } });
+    if (r.ok) cache[key(n)] = slim(await r.json());
+    await sleep(120);
+  }
+  try { localStorage.setItem('cw-cards', JSON.stringify(cache)); } catch (e) {}
+}
+
+async function loadDeck() {
+  deckText = $('#deck').value;
+  localStorage.setItem('cw-deck', deckText);
+  const list = CW.parseDecklist(deckText);
+  if (!list.length) { msg = 'No cards found. Use lines like "4 Llanowar Elves".'; return render(); }
+  const names = [...new Set(list.map(l => l.name))];
+  loading = true; msg = `Fetching ${names.length} cards from Scryfall…`; render();
+  try { await fetchCards(names); msg = ''; } catch (e) { msg = 'Could not reach Scryfall (' + e.message + '). Check your connection and try again.'; }
+  loading = false;
+  const missing = names.filter(n => !cache[key(n)]);
+  cards = names.filter(n => cache[key(n)]).map(n => Object.assign(CW.model(cache[key(n)]), { count: list.filter(l => l.name === n).reduce((a, l) => a + l.count, 0) }));
+  if (missing.length) msg = 'Not found on Scryfall: ' + missing.join(', ');
+  drill = null; render();
+}
+
+/* ---- rendering helpers ---- */
+const short = n => n.split(',')[0];
+function stepView(s) {
+  if (s.k === 'attack') return { img: '', label: 'Attack', sub: 'with every creature that can', badge: null, ph: 'Attack' };
+  if (s.k === 'land') return { img: s.card.img, label: 'Play land', sub: short(s.card.name) };
+  if (s.k === 'loy') { const a = s.card.loy[s.i]; const c = (a.cost > 0 ? '+' : a.cost < 0 ? '−' : '') + Math.abs(a.cost); return { img: s.card.img, label: short(s.card.name) + ' ' + c, sub: a.text.replace(/SELF/g, short(s.card.name)), badge: { t: c, cls: 'act' } }; }
+  return { img: s.card.img, label: 'Cast', sub: short(s.card.name) };
+}
+function cardBtn(v, cls, data) {
+  const pic = v.img ? `<img src="${esc(v.img)}" alt="${esc(v.sub)}" loading="lazy">` : `<span class="ph">${esc(v.ph || v.label)}</span>`;
+  return `<button type="button" class="card ${cls || ''}" ${data || ''}>${pic}${v.badge ? `<span class="badge ${v.badge.cls || ''}">${esc(v.badge.t)}</span>` : ''}<span class="tag"><b>${esc(v.label)}</b>${esc(v.sub || '')}</span></button>`;
+}
+
+function renderDeck() {
+  const counts = { ok: 0, part: 0, body: 0, none: 0 };
+  cards.forEach(c => counts[c.status] += c.count);
+  const usable = cards.filter(c => c.usable).length;
+  const grid = cards.length ? `<section class="zone"><h2><b>What Castwise understood</b> · tap a card for details</h2>
+    <div class="stats">${Object.keys(STATUS).map(k => `<span><span class="pill ${STATUS[k][1]}">${STATUS[k][0]}</span> ${counts[k]} cards</span>`).join('')}</div>
+    <p class="help">Fully/partly understood cards and all creatures appear in drills (${usable} different cards). "Not drilled" covers removal, plain lands, and effects aimed at your opponent, which don't change your own cast order. Partly understood cards are drilled using the parts Castwise can read.</p>
+    <div class="grid">${cards.map((c, i) => `<button class="gc ${open === i ? 'open' : ''}" data-open="${i}"><img src="${esc(c.img)}" alt="" loading="lazy"><div class="nm">${c.count} × ${esc(c.name)}</div><span class="pill ${STATUS[c.status][1]}">${STATUS[c.status][0]}</span>
+      ${open === i ? `<ul class="lines">${c.lines.map(l => `<li><span class="tag">${{ ok: '✓', part: '½', ignored: '·', no: '?' }[l.status]}</span>${esc(l.desc || l.text.replace(/SELF/g, short(c.name)))}${l.status === 'no' ? ' <i>(not modeled)</i>' : l.status === 'ignored' ? ' <i>(doesn\'t affect order)</i>' : ''}</li>`).join('') || '<li>No rules text</li>'}</ul>` : ''}</button>`).join('')}</div>
+    <div class="btns"><button class="btn go" data-tab="drill">Start drilling</button></div></section>` : '';
+  return `<section class="zone"><h2><b>Paste your decklist</b> · MTG Arena export format, or upload a .txt</h2>
+    <textarea id="deck" spellcheck="false" placeholder="Deck&#10;4 Llanowar Elves&#10;4 Monastery Swiftspear&#10;...">${esc(deckText)}</textarea>
+    <div class="btns"><button class="btn go" id="load" ${loading ? 'disabled' : ''}>${loading ? 'Loading…' : 'Load deck'}</button>
+    <label class="btn" style="display:inline-flex;align-items:center">Upload .txt<input type="file" id="file" accept=".txt,text/plain" hidden></label>
+    <button class="btn" id="sample">Use a sample deck</button></div>
+    ${msg ? `<p class="${/Could not|Not found|No cards/.test(msg) ? 'err' : 'help'}">${esc(msg)}</p>` : ''}</section>${grid}`;
+}
+
+function newDrill() {
+  drill = CW.makeDrill(cards, lv) || null; pick = []; done = false;
+  if (!drill) msg = 'Could not build a drill at this level from this deck. Try another level.';
+}
+
+function renderDrill() {
+  if (!cards.some(c => c.usable)) return `<section class="zone"><p>Load a deck first.</p><button class="btn go" data-tab="deck">Go to deck</button></section>`;
+  if (!drill) newDrill();
+  const top = `<div class="top"><div class="levels">${LV.map(L => `<button class="btn" data-lv="${L.k}" aria-pressed="${L.k === lv}">${L.n} <small>· ${L.s}</small></button>`).join('')}</div>
+    <span class="help">${tally.right} of ${tally.total} right · streak ${tally.streak}</span></div>`;
+  if (!drill) return top + `<p class="err">${esc(msg)}</p>`;
+  const d = drill, n = d.hand.length;
+  const board = d.board.map((b, i) => cardBtn({ img: b.card.img, label: short(b.card.name), sub: b.loyalty != null ? '' : '', badge: b.loyalty != null ? { t: 'Loyalty ' + b.loyalty } : null }, '', `data-z="${esc(b.card.img)}"`)).join('') || '<p class="help">Nothing yet.</p>';
+  let fb = '';
+  if (done) {
+    const mine = CW.run(d, pick.map(i => d.hand[i]));
+    const ok = mine.score === d.sol.score;
+    const bestOrder = ok ? pick : d.sol.best[0];
+    const best = CW.run(d, bestOrder.map(i => d.hand[i]));
+    let tip = '';
+    if (!ok) {
+      // find the single swap of two of your steps that helps most
+      let bestSwap = null;
+      for (let a = 0; a < n; a++) for (let b = a + 1; b < n; b++) {
+        const o = pick.slice(); [o[a], o[b]] = [o[b], o[a]];
+        const sc = CW.run(d, o.map(i => d.hand[i])).score;
+        if (!bestSwap || sc > bestSwap.sc) bestSwap = { sc, x: pick[b], y: pick[a] };
+      }
+      if (bestSwap && bestSwap.sc > mine.score) {
+        const nm = i => { const v = stepView(d.hand[i]); return v.label === 'Cast' ? v.sub : v.label === 'Play land' ? v.sub : v.label; };
+        tip = `<p><b>Biggest fix:</b> do <b>${esc(nm(bestSwap.x))}</b> before <b>${esc(nm(bestSwap.y))}</b>${bestSwap.sc === d.sol.score ? '. That alone gets the best result.' : '.'}</p>`;
+      }
+    }
+    const alt = d.sol.best.length > 1 ? ` (${d.sol.best.length} orders tie for best)` : '';
+    fb = `<div class="fb ${ok ? 'ok' : 'no'}" aria-live="polite"><h3>${ok ? 'Correct.' : 'Not quite.'}</h3>
+      <dl class="res">${ok ? '' : `<dt>Your order</dt><dd>${esc(CW.summary(mine).join(' · '))} · score ${mine.score}</dd>`}<dt>Best order</dt><dd>${esc(CW.summary(best).join(' · '))} · score ${best.score}${esc(alt)}</dd></dl>${tip}
+      ${ok ? '' : `<div class="mini">${bestOrder.map(i => cardBtn(stepView(d.hand[i]))).join('')}</div>`}
+      <details ${ok ? '' : 'open'}><summary>What happens in the best order</summary><ol>${best.log.map(l => `<li>${esc(l)}</li>`).join('')}</ol></details>
+      ${ok ? '' : `<details><summary>What happened in your order</summary><ol>${mine.log.map(l => `<li>${esc(l)}</li>`).join('')}</ol></details>`}</div>`;
+  }
+  return top + `<section class="zone"><h2><b>Your battlefield</b> · you're at ${d.life} life</h2><div class="row">${board}</div></section>
+    <section class="zone hand"><h2><b>This turn</b> · tap the steps in the order you'd do them</h2><div class="row">${d.hand.map((s, i) => cardBtn(stepView(s), pick.includes(i) ? 'used' : '', `data-s="${i}"`)).join('')}</div></section>
+    <section class="zone"><h2><b>Your order</b></h2><div class="slots">${Array.from({ length: n }, (_, i) => `<div class="slot"><span class="num">${i + 1}</span>${pick[i] != null ? cardBtn(stepView(d.hand[pick[i]]), '', `data-u="${i}"`) : ''}</div>`).join('')}</div>
+    <div class="btns"><button class="btn" id="undo" ${pick.length && !done ? '' : 'disabled'}>Undo</button>
+      <button class="btn go" id="check" ${pick.length === n && !done ? '' : 'disabled'}>Check</button>
+      <button class="btn" id="next">New drill</button></div></section>${fb}`;
+}
+
+function render() {
+  document.querySelectorAll('nav button').forEach(b => b.setAttribute('aria-selected', b.dataset.tab === tab));
+  $('#main').innerHTML = tab === 'deck' ? renderDeck() : renderDrill();
+  if (done && $('.fb')) $('.fb').scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+}
+
+document.addEventListener('click', e => {
+  const t = e.target.closest('button, .zoom');
+  if (!t) return;
+  if (t.id === 'zoom') return t.classList.remove('on');
+  if (t.dataset.tab) { if (tab === 'deck' && $('#deck')) deckText = $('#deck').value; tab = t.dataset.tab; msg = tab === 'drill' ? '' : msg; return render(); }
+  if (t.id === 'load') return loadDeck();
+  if (t.id === 'sample') { $('#deck').value = SAMPLE; return loadDeck(); }
+  if (t.dataset.open) { open = open === +t.dataset.open ? null : +t.dataset.open; deckText = $('#deck').value; return render(); }
+  if (t.dataset.lv) { lv = +t.dataset.lv; drill = null; return render(); }
+  if (t.id === 'next') { drill = null; return render(); }
+  if (t.dataset.z) { const z = $('#zoom'); z.querySelector('img').src = t.dataset.z; z.classList.add('on'); return; }
+  if (t.dataset.s != null && !done && !pick.includes(+t.dataset.s)) { pick.push(+t.dataset.s); return render(); }
+  if (t.dataset.u != null && !done) { pick.splice(+t.dataset.u, 1); return render(); }
+  if (t.id === 'undo') { pick.pop(); return render(); }
+  if (t.id === 'check') {
+    done = true;
+    const ok = CW.run(drill, pick.map(i => drill.hand[i])).score === drill.sol.score;
+    tally.total++; if (ok) { tally.right++; tally.streak++; } else tally.streak = 0;
+    localStorage.setItem('cw-tally', JSON.stringify(tally));
+    return render();
+  }
+});
+document.addEventListener('change', e => {
+  if (e.target.id !== 'file' || !e.target.files[0]) return;
+  e.target.files[0].text().then(txt => { $('#deck').value = txt; loadDeck(); });
+});
+render();
+if (deckText) loadDeck();
+})();
+</script>
+</body>
+</html>
